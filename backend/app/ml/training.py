@@ -25,6 +25,7 @@ from sklearn.model_selection import StratifiedKFold, train_test_split
 from sklearn.preprocessing import OneHotEncoder
 from xgboost import XGBClassifier
 
+from app.ml.preprocessing import to_dense
 from app.utils.validators import ALL_FEATURES, MACHINE_TYPES, OPTIONAL_NUMERIC, REQUIRED_NUMERIC
 
 SEED = 42
@@ -34,7 +35,7 @@ TARGET_RECALL_MEDIUM = 0.95  # MEDIUM risk: catch at least 95% of failures
 
 PROJECT_ROOT = Path(__file__).resolve().parents[2]  # backend/
 DATA_FILE = PROJECT_ROOT / "dataset" / "factory_sensor_simulator_2040.csv"
-MODELS_DIR = PROJECT_ROOT / "models"
+MODELS_DIR = PROJECT_ROOT / "trained_models"
 
 CATEGORICAL = ["Machine_Type"]
 NUMERIC = list(REQUIRED_NUMERIC) + ["AI_Supervision"] + list(OPTIONAL_NUMERIC)
@@ -62,7 +63,7 @@ def make_model(y):
 
 
 def dense(X):
-    return np.asarray(X.toarray() if hasattr(X, "toarray") else X, dtype=float)
+    return to_dense(X)
 
 
 def clean_name(name):
@@ -98,7 +99,7 @@ def load_data():
     df["AI_Supervision"] = df["AI_Supervision"].astype(float)
     unknown = set(df["Machine_Type"]) - set(MACHINE_TYPES)
     if unknown:
-        raise ValueError(f"Machine types missing from validation.py: {unknown}")
+        raise ValueError(f"Machine types missing from validators.py: {unknown}")
     X = df[ALL_FEATURES]
     y = df[TARGET].astype(int)
     return X, y
