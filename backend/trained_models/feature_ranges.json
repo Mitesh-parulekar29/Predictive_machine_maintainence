@@ -1,0 +1,70 @@
+{
+  "Installation_Year": {
+    "min": 2000.0,
+    "max": 2040.0
+  },
+  "Operational_Hours": {
+    "min": 0.0,
+    "max": 100000.0
+  },
+  "Temperature_C": {
+    "min": -15.73,
+    "max": 123.53
+  },
+  "Vibration_mms": {
+    "min": -17.82,
+    "max": 32.47
+  },
+  "Sound_dB": {
+    "min": 29.54,
+    "max": 120.7
+  },
+  "Oil_Level_pct": {
+    "min": 0.0,
+    "max": 100.0
+  },
+  "Coolant_Level_pct": {
+    "min": 0.0,
+    "max": 100.0
+  },
+  "Power_Consumption_kW": {
+    "min": -222.74,
+    "max": 510.7
+  },
+  "Last_Maintenance_Days_Ago": {
+    "min": 0.0,
+    "max": 365.0
+  },
+  "Maintenance_History_Count": {
+    "min": 0.0,
+    "max": 18.0
+  },
+  "Failure_History_Count": {
+    "min": 0.0,
+    "max": 12.0
+  },
+  "Error_Codes_Last_30_Days": {
+    "min": 0.0,
+    "max": 13.0
+  },
+  "AI_Override_Events": {
+    "min": 0.0,
+    "max": 11.0
+  },
+  "Laser_Intensity": {
+    "min": 34.97,
+    "max": 114.32
+  },
+  "Hydraulic_Pressure_bar": {
+    "min": 52.68,
+    "max": 185.38
+  },
+  "Coolant_Flow_L_min": {
+    "min": -0.16,
+    "max": 80.79
+  },
+  "Heat_Index": {
+    "min": 296.44,
+    "max": 694.17
+  }
+}

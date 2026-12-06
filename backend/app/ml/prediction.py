@@ -7,14 +7,11 @@ import numpy as np
 import pandas as pd
 import xgboost as xgb
 
+from app.ml.preprocessing import to_dense
 from app.utils.validators import ALL_FEATURES, validate_input
 
 PROJECT_ROOT = Path(__file__).resolve().parents[2]  # backend/
-MODELS_DIR = PROJECT_ROOT / "models"
-
-
-def _dense(X):
-    return np.asarray(X.toarray() if hasattr(X, "toarray") else X, dtype=float)
+MODELS_DIR = PROJECT_ROOT / "trained_models"
 
 
 class MaintenanceModel:
@@ -31,7 +28,7 @@ class MaintenanceModel:
         """Validate a reading and return the health report. Raises InvalidInput."""
         clean = validate_input(data)
         frame = pd.DataFrame([clean], columns=ALL_FEATURES)
-        X = _dense(self.preprocessor.transform(frame))
+        X = to_dense(self.preprocessor.transform(frame))
 
         probability = float(self.model.predict_proba(X)[0, 1])
 

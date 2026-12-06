@@ -1,0 +1,20 @@
+# Environment files
+.env
+backend/.env
+
+# Virtual environments
+.venv/
+backend/.venv/
+venv/
+
+# Python artifacts
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+
+# Local instance / IDE
+backend/instance/*
+!backend/instance/.gitkeep
+.vscode/
+.idea/
