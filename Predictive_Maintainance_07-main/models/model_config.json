@@ -1,0 +1,31 @@
+{
+  "failure_threshold": 0.215,
+  "high_risk_threshold": 0.37,
+  "fn_cost": 10.0,
+  "fp_cost": 1.0,
+  "oof_total_cost": 483.0,
+  "cv_metrics_tuned": {
+    "precision_mean": 0.8167,
+    "precision_std": 0.0562,
+    "recall_mean": 0.8341,
+    "recall_std": 0.0462,
+    "roc_auc_mean": 0.9793,
+    "roc_auc_std": 0.0115
+  },
+  "temporal_validation_metrics": {
+    "accuracy": 0.9894,
+    "precision": 0.6897,
+    "recall": 0.7143,
+    "f1": 0.7018,
+    "roc_auc": 0.9923,
+    "pr_auc": 0.8338
+  },
+  "test_metrics_tuned": {
+    "accuracy": 0.9895,
+    "precision": 0.8507,
+    "recall": 0.8382,
+    "f1": 0.8444,
+    "roc_auc": 0.9828,
+    "pr_auc": 0.8913
+  }
+}

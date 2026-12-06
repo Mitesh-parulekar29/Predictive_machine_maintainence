@@ -1,115 +1,76 @@
+"""Flask REST API for predictive maintenance inference."""
 
-from flask import Flask, request, jsonify
-from flask_cors import CORS
+import sys
+from pathlib import Path
 
 import joblib
-import pandas as pd
+from flask import Flask, jsonify, request
+from flask_cors import CORS
 
-from pathlib import Path
+PROJECT_ROOT = Path(__file__).resolve().parent.parent
+if str(PROJECT_ROOT) not in sys.path:
+    sys.path.insert(0, str(PROJECT_ROOT))
+
+from src.model_config import MODELS_DIR, assess_machine_risk, load_model_config
+from src.validation import InputValidationError, validate_machine_dataframe
 
 app = Flask(__name__)
 CORS(app)
 
-# Project paths
-PROJECT_ROOT = Path(__file__).resolve().parent.parent
-MODELS_DIR = PROJECT_ROOT / "models"
-
-# Load models once when API starts
+# Load trained artifacts once at startup
 xgb_model = joblib.load(MODELS_DIR / "xgboost_model.pkl")
-isolation_model = joblib.load(
-    MODELS_DIR / "isolation_forest_model.pkl"
-)
+isolation_model = joblib.load(MODELS_DIR / "isolation_forest_model.pkl")
 preprocessor = joblib.load(MODELS_DIR / "preprocessor.pkl")
+model_config = load_model_config()
 
 
 @app.route("/", methods=["GET"])
 def home():
-    return jsonify({
-        "message": "Predictive Maintenance ML API is running"
-    })
+    """Health check endpoint."""
+    return jsonify({"message": "Predictive Maintenance ML API is running"})
 
 
 @app.route("/predict", methods=["POST"])
 def predict():
-
+    """Validate sensor payload and return XGBoost failure risk plus anomaly signal."""
     try:
-        data = request.get_json()
-
-        required_fields = [
-            "Type",
-            "Air temperature",
-            "Process temperature",
-            "Rotational speed",
-            "Torque",
-            "Tool wear"
-        ]
-
-        if not isinstance(data, dict):
-            return jsonify({"error": "JSON object required"}), 400
-
-        missing = [
-            field for field in required_fields
-            if field not in data
-        ]
-
-        if missing:
-            return jsonify({
-                "error": "Missing required fields",
-                "fields": missing
-            }), 400
-
-        machine_data = pd.DataFrame([{
-            field: data[field] for field in required_fields
-        }])
-
-        # Validate and transform input
+        data = request.get_json(silent=True)
+        machine_data = validate_machine_dataframe(data)
         processed_data = preprocessor.transform(machine_data)
 
-        # XGBoost prediction
-        failure_probability = float(
-            xgb_model.predict_proba(processed_data)[0][1]
-        )
+        failure_probability = float(xgb_model.predict_proba(processed_data)[0][1])
 
-        # Isolation Forest prediction
+        # Isolation Forest acts as a secondary anomaly signal, not a failure classifier.
         anomaly_result = isolation_model.predict(processed_data)[0]
         is_anomaly = bool(anomaly_result == -1)
 
-        # Risk classification
-        if failure_probability >= 0.70:
-            risk = "HIGH"
-        elif failure_probability >= 0.30:
-            risk = "MEDIUM"
-        else:
-            risk = "LOW"
+        assessment = assess_machine_risk(
+            failure_probability=failure_probability,
+            is_anomaly=is_anomaly,
+            config=model_config,
+        )
 
-        # Recommendation
-        if risk == "HIGH":
-            recommendation = "Inspect machine immediately"
-        elif risk == "MEDIUM" or is_anomaly:
-            recommendation = "Schedule machine inspection"
-        else:
-            recommendation = "Continue normal monitoring"
+        return jsonify(
+            {
+                "success": True,
+                "failure_probability": round(failure_probability * 100.0, 2),
+                "anomaly_detected": is_anomaly,
+                **assessment,
+            }
+        )
 
-        return jsonify({
-            "success": True,
-            "failure_probability": round(
-                failure_probability * 100, 2
-            ),
-            "anomaly_detected": is_anomaly,
-            "maintenance_risk": risk,
-            "recommendation": recommendation
-        })
+    except InputValidationError as error:
+        payload: dict[str, object] = {"error": str(error)}
+        if error.missing_fields is not None:
+            payload["fields"] = error.missing_fields
+        return jsonify(payload), 400
 
     except (TypeError, ValueError) as error:
-        return jsonify({
-            "error": f"Invalid input: {str(error)}"
-        }), 400
+        return jsonify({"error": f"Invalid input: {str(error)}"}), 400
 
     except Exception:
         app.logger.exception("Prediction failed")
-        return jsonify({
-            "error": "Prediction could not be completed"
-        }), 500
+        return jsonify({"error": "Prediction could not be completed"}), 500
 
 
 if __name__ == "__main__":
